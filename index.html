@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>منصة مدرسة عجلون الثانوية - تسليم الواجبات</title>
+  <!-- Bootstrap RTL -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    body {
+      background: #f0f2f5;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .navbar-brand {
+      font-weight: bold;
+    }
+    .card {
+      border-radius: 20px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+      transition: all 0.3s;
+      margin-bottom: 25px;
+    }
+    .card-header {
+      background: #2c3e66;
+      color: white;
+      border-radius: 20px 20px 0 0 !important;
+      font-weight: bold;
+    }
+    .btn-primary {
+      background-color: #2c3e66;
+      border: none;
+      border-radius: 30px;
+      padding: 8px 25px;
+    }
+    .btn-primary:hover {
+      background-color: #1a2a44;
+    }
+    .btn-success {
+      border-radius: 30px;
+    }
+    .table th, .table td {
+      vertical-align: middle;
+      text-align: center;
+    }
+    .alert-fixed {
+      position: fixed;
+      top: 70px;
+      left: 20px;
+      right: 20px;
+      z-index: 9999;
+      max-width: 500px;
+      margin: auto;
+    }
+    .loading {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 9999;
+    }
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      padding: 20px;
+      color: #6c757d;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Loading spinner -->
+<div class="loading" id="loadingSpinner">
+  <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;"></div>
+</div>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="#"><i class="fas fa-school"></i> مدرسة عجلون الثانوية للبنين</a>
+    <div class="navbar-nav ms-auto" id="navButtons">
+      <!-- سيتم ملؤها بواسطة JS -->
+    </div>
+  </div>
+</nav>
+
+<div class="container mt-4" id="mainContainer">
+  <!-- شاشة تسجيل الدخول -->
+  <div id="loginScreen">
+    <div class="row justify-content-center">
+      <div class="col-md-5">
+        <div class="card">
+          <div class="card-header text-center">🔐 تسجيل الدخول</div>
+          <div class="card-body">
+            <div id="loginError" class="alert alert-danger d-none"></div>
+            <input type="text" id="loginUsername" class="form-control mb-3" placeholder="اسم المستخدم">
+            <input type="password" id="loginPassword" class="form-control mb-3" placeholder="كلمة المرور">
+            <button class="btn btn-primary w-100" onclick="login()">دخول</button>
+            <hr>
+            <button class="btn btn-outline-info w-100" onclick="showRegisterTeacher()">📝 إنشاء حساب المعلم (المرة الأولى فقط)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- شاشة تسجيل المعلم (مرة واحدة) -->
+  <div id="registerTeacherScreen" style="display:none;">
+    <div class="row justify-content-center">
+      <div class="col-md-5">
+        <div class="card">
+          <div class="card-header text-center">👨‍🏫 تسجيل المعلم الأول</div>
+          <div class="card-body">
+            <div id="regError" class="alert alert-danger d-none"></div>
+            <input type="text" id="regName" class="form-control mb-3" placeholder="الاسم الكامل">
+            <input type="text" id="regUsername" class="form-control mb-3" placeholder="اسم المستخدم (للتسجيل)">
+            <input type="password" id="regPassword" class="form-control mb-3" placeholder="كلمة المرور">
+            <button class="btn btn-success w-100" onclick="registerTeacher()">إنشاء حساب المعلم</button>
+            <button class="btn btn-link w-100 mt-2" onclick="showLogin()">← العودة لتسجيل الدخول</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- لوحة المعلم -->
+  <div id="teacherPanel" style="display:none;">
+    <div class="row">
+      <div class="col-md-12">
+        <div class="card">
+          <div class="card-header">📊 لوحة التحكم - مرحباً <span id="teacherName"></span></div>
+          <div class="card-body">
+            <ul class="nav nav-tabs" id="teacherTabs" role="tablist">
+              <li class="nav-item" role="presentation">
+                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#studentsTab">👥 إدارة الطلاب</button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#assignmentsTab">📚 الواجبات</button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="submissionsTab">📋 تقارير التسليم</button>
+              </li>
+            </ul>
+            <div class="tab-content mt-3">
+              <!-- تبويب الطلاب -->
+              <div class="tab-pane fade show active" id="studentsTab">
+                <h5>➕ إضافة طالب جديد</h5>
+                <div class="row mb-3">
+                  <div class="col-md-4"><input type="text" id="studentName" class="form-control" placeholder="الاسم الكامل"></div>
+                  <div class="col-md-4"><input type="text" id="studentUsername" class="form-control" placeholder="اسم المستخدم"></div>
+                  <div class="col-md-4"><input type="password" id="studentPassword" class="form-control" placeholder="كلمة المرور"></div>
+                  <div class="col-md-12 mt-2"><button class="btn btn-primary" onclick="addStudent()">➕ إضافة طالب</button></div>
+                </div>
+                <hr>
+                <h5>📋 قائمة الطلاب</h5>
+                <div class="table-responsive">
+                  <table class="table table-bordered table-hover" id="studentsTable">
+                    <thead><tr><th>#</th><th>الاسم</th><th>اسم المستخدم</th><th>تاريخ التسجيل</th><th>حذف</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+              <!-- تبويب الواجبات -->
+              <div class="tab-pane fade" id="assignmentsTab">
+                <h5>➕ نشر واجب جديد</h5>
+                <div class="row mb-3">
+                  <div class="col-md-4"><input type="text" id="assignmentTitle" class="form-control" placeholder="عنوان الواجب"></div>
+                  <div class="col-md-4"><input type="text" id="assignmentDesc" class="form-control" placeholder="وصف مختصر"></div>
+                  <div class="col-md-4"><input type="datetime-local" id="assignmentDue" class="form-control"></div>
+                  <div class="col-md-12 mt-2"><button class="btn btn-primary" onclick="addAssignment()">📌 نشر الواجب</button></div>
+                </div>
+                <hr>
+                <h5>📌 الواجبات المنشورة</h5>
+                <div id="assignmentsList"></div>
+              </div>
+              <!-- تبويب التسليمات -->
+              <div class="tab-pane fade" id="submissionsTab">
+                <h5>📊 عرض تسليمات الواجب</h5>
+                <select id="selectAssignmentForReport" class="form-select mb-3" onchange="loadSubmissionsReport()">
+                  <option value="">-- اختر واجباً --</option>
+                </select>
+                <div id="submissionsReport"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- لوحة الطالب -->
+  <div id="studentPanel" style="display:none;">
+    <div class="card">
+      <div class="card-header">📖 مرحباً <span id="studentNameSpan"></span> - الواجبات المتاحة</div>
+      <div class="card-body" id="studentAssignmentsList"></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <i class="fas fa-upload"></i> منصة تسليم الواجبات - مدرسة عجلون الثانوية للبنين
+</footer>
+
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+
+ <script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-analytics.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+  const firebaseConfig = {
+    apiKey: "AIzaSyAgo_wZpi86_tliEx_ZU3uRt5USvpsRzVo",
+    authDomain: "ajloun-school-platform.firebaseapp.com",
+    projectId: "ajloun-school-platform",
+    storageBucket: "ajloun-school-platform.firebasestorage.app",
+    messagingSenderId: "836459130815",
+    appId: "1:836459130815:web:7f2db428bb8e7fc29bbb0a",
+    measurementId: "G-T5GF47JLMC"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+
+  
+  // تهيئة Firebase
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+  const storage = firebase.storage();
+
+  // متغيرات عامة
+  let currentUser = null;
+  let currentRole = null;
+
+  // دوال مساعدة
+  function showLoading(show) {
+    document.getElementById('loadingSpinner').style.display = show ? 'flex' : 'none';
+  }
+  function showMessage(msg, isError = true) {
+    const div = document.createElement('div');
+    div.className = `alert alert-${isError ? 'danger' : 'success'} alert-fixed`;
+    div.innerText = msg;
+    document.body.appendChild(div);
+    setTimeout(() => div.remove(), 3000);
+  }
+
+  // تبديل الشاشات
+  function showLogin() {
+    document.getElementById('loginScreen').style.display = 'block';
+    document.getElementById('registerTeacherScreen').style.display = 'none';
+    document.getElementById('teacherPanel').style.display = 'none';
+    document.getElementById('studentPanel').style.display = 'none';
+  }
+  function showRegisterTeacher() {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('registerTeacherScreen').style.display = 'block';
+  }
+
+  // تسجيل دخول
+  async function login() {
+    const username = document.getElementById('loginUsername').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    if (!username || !password) return showMessage('يرجى ملء جميع الحقول');
+    showLoading(true);
+    try {
+      // نستخدم البريد الإلكتروني الوهمي: username@ajloun.edu
+      const email = username + '@ajloun.edu';
+      const credential = await auth.signInWithEmailAndPassword(email, password);
+      const uid = credential.user.uid;
+      // جلب بيانات المستخدم من Firestore
+      const doc = await db.collection('users').doc(uid).get();
+      if (!doc.exists) throw new Error('بيانات المستخدم غير موجودة');
+      const userData = doc.data();
+      currentUser = { uid, ...userData };
+      currentRole = userData.role;
+      if (currentRole === 'teacher') {
+        document.getElementById('teacherName').innerText = userData.name;
+        await loadTeacherData();
+        showTeacherPanel();
+      } else {
+        document.getElementById('studentNameSpan').innerText = userData.name;
+        await loadStudentAssignments();
+        showStudentPanel();
+      }
+      showMessage(`مرحباً ${userData.name}`, false);
+    } catch (error) {
+      showMessage('فشل تسجيل الدخول: ' + error.message);
+    } finally {
+      showLoading(false);
+    }
+  }
+
+  // تسجيل المعلم الأول (يتحقق إذا لم يوجد أي معلم)
+  async function registerTeacher() {
+    const name = document.getElementById('regName').value.trim();
+    const username = document.getElementById('regUsername').value.trim();
+    const password = document.getElementById('regPassword').value;
+    if (!name || !username || !password) return showMessage('جميع الحقول مطلوبة');
+    showLoading(true);
+    try {
+      // التأكد من عدم وجود معلم سابقاً
+      const teachersQuery = await db.collection('users').where('role', '==', 'teacher').get();
+      if (!teachersQuery.empty) {
+        showMessage('لا يمكن إنشاء حساب معلم جديد، يوجد معلم مسجل مسبقاً');
+        showLogin();
+        return;
+      }
+      const email = username + '@ajloun.edu';
+      const userCred = await auth.createUserWithEmailAndPassword(email, password);
+      const uid = userCred.user.uid;
+      await db.collection('users').doc(uid).set({
+        name: name,
+        username: username,
+        role: 'teacher',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      showMessage('تم إنشاء حساب المعلم بنجاح، يمكنك تسجيل الدخول', false);
+      showLogin();
+    } catch (err) {
+      showMessage(err.message);
+    } finally {
+      showLoading(false);
+    }
+  }
+
+  // دوال المعلم
+  async function loadTeacherData() {
+    await loadStudentsList();
+    await loadAssignmentsForTeacher();
+  }
+  async function loadStudentsList() {
+    const snapshot = await db.collection('users').where('role', '==', 'student').orderBy('createdAt', 'desc').get();
+    const tbody = document.querySelector('#studentsTable tbody');
+    tbody.innerHTML = '';
+    let i = 1;
+    snapshot.forEach(doc => {
+      const data = doc.data();
+      const row = `<tr>
+        <td>${i++}</td>
+        <td>${data.name}</td>
+        <td>${data.username}</td>
+        <td>${data.createdAt ? data.createdAt.toDate().toLocaleString() : '-'}</td>
+        <td><button class="btn btn-sm btn-danger" onclick="deleteStudent('${doc.id}')"><i class="fas fa-trash"></i></button></td>
+      </tr>`;
+      tbody.insertAdjacentHTML('beforeend', row);
+    });
+  }
+  async function addStudent() {
+    const name = document.getElementById('studentName').value.trim();
+    const username = document.getElementById('studentUsername').value.trim();
+    const password = document.getElementById('studentPassword').value;
+    if (!name || !username || !password) return showMessage('املأ جميع حقول الطالب');
+    showLoading(true);
+    try {
+      const email = username + '@ajloun.edu';
+      const userCred = await auth.createUserWithEmailAndPassword(email, password);
+      await db.collection('users').doc(userCred.user.uid).set({
+        name, username, role: 'student', createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      showMessage('تمت إضافة الطالب بنجاح', false);
+      document.getElementById('studentName').value = '';
+      document.getElementById('studentUsername').value = '';
+      document.getElementById('studentPassword').value = '';
+      loadStudentsList();
+    } catch (err) {
+      showMessage(err.message);
+    } finally {
+      showLoading(false);
+    }
+  }
+  async function deleteStudent(uid) {
+    if (!confirm('هل أنت متأكد؟ سيتم حذف حساب الطالب وجميع تسليماته')) return;
+    showLoading(true);
+    try {
+      // حذف المستخدم من Authentication (يتطلب دوال إضافية، الأسهل حذف من Firestore وتعطيل الدخول)
+      await db.collection('users').doc(uid).delete();
+      // ملاحظة: لا يمكن حذف مستخدم Authentication بسهولة من الواجهة الأمامية، يمكنك إضافة قاعدة بأن المعلم يعطل الحساب فقط.
+      showMessage('تم حذف الطالب من القائمة (لن يتمكن من الدخول بعد تحديث الصلاحيات)', false);
+      loadStudentsList();
+    } catch (err) {
+      showMessage(err.message);
+    } finally {
+      showLoading(false);
+    }
+  }
+  async function addAssignment() {
+    const title = document.getElementById('assignmentTitle').value.trim();
+    const desc = document.getElementById('assignmentDesc').value.trim();
+    const due = document.getElementById('assignmentDue').value;
+    if (!title || !due) return showMessage('العنوان وتاريخ الاستحقاق مطلوبة');
+    showLoading(true);
+    try {
+      await db.collection('assignments').add({
+        title, description: desc, dueDate: new Date(due), createdBy: currentUser.uid,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      showMessage('تم نشر الواجب', false);
+      document.getElementById('assignmentTitle').value = '';
+      document.getElementById('assignmentDesc').value = '';
+      document.getElementById('assignmentDue').value = '';
+      loadAssignmentsForTeacher();
+    } catch (err) {
+      showMessage(err.message);
+    } finally {
+      showLoading(false);
+    }
+  }
+  async function loadAssignmentsForTeacher() {
+    const snapshot = await db.collection('assignments').orderBy('dueDate', 'asc').get();
+    let html = '<div class="list-group">';
+    snapshot.forEach(doc => {
+      const a = doc.data();
+      html += `<div class="list-group-item"><strong>${a.title}</strong> - حتى ${new Date(a.dueDate.seconds * 1000).toLocaleString()}<br>
+      <small>${a.description || ''}</small><br>
+      <button class="btn btn-sm btn-info mt-1" onclick="viewSubmissions('${doc.id}')">عرض التسليمات</button></div>`;
+    });
+    html += '</div>';
+    document.getElementById('assignmentsList').innerHTML = html;
+    // ملء قائمة اختيار الواجب في تبويب التقارير
+    let opts = '<option value="">-- اختر واجباً --</option>';
+    snapshot.forEach(doc => {
+      const a = doc.data();
+      opts += `<option value="${doc.id}">${a.title}</option>`;
+    });
+    document.getElementById('selectAssignmentForReport').innerHTML = opts;
+  }
+  async function viewSubmissions(assignmentId) {
+    // التبديل لتبويب التسليمات وتحميل البيانات
+    const triggerTab = document.querySelector('#teacherTabs button[data-bs-target="#submissionsTab"]');
+    const bsTab = new bootstrap.Tab(triggerTab);
+    bsTab.show();
+    document.getElementById('selectAssignmentForReport').value = assignmentId;
+    loadSubmissionsReport();
+  }
+  async function loadSubmissionsReport() {
+    const assignmentId = document.getElementById('selectAssignmentForReport').value;
+    if (!assignmentId) return;
+    showLoading(true);
+    try {
+      // جلب بيانات الواجب
+      const assignDoc = await db.collection('assignments').doc(assignmentId).get();
+      const assignData = assignDoc.data();
+      // جلب جميع الطلاب
+      const studentsSnap = await db.collection('users').where('role', '==', 'student').get();
+      // جلب جميع التسليمات لهذا الواجب
+      const submissionsSnap = await db.collection('submissions').where('assignmentId', '==', assignmentId).get();
+      const subMap = {};
+      submissionsSnap.forEach(sub => {
+        const data = sub.data();
+        subMap[data.studentId] = { id: sub.id, ...data };
+      });
+      let table = `<table class="table table-bordered"><thead><tr><th>#</th><th>اسم الطالب</th><th>تم التسليم؟</th><th>الملف</th><th>تاريخ ووقت التسليم</th></tr></thead><tbody>`;
+      let idx = 1;
+      studentsSnap.forEach(student => {
+        const studentData = student.data();
+        const sub = subMap[student.id];
+        let status = sub ? '✅ نعم' : '❌ لا';
+        let fileLink = '';
+        let submitDate = '';
+        if (sub) {
+          fileLink = `<a href="${sub.fileUrl}" target="_blank" class="btn btn-sm btn-success">تحميل الملف</a>`;
+          submitDate = new Date(sub.submittedAt.seconds * 1000).toLocaleString();
+        } else {
+          fileLink = '---';
+          submitDate = 'لم يسلم بعد';
+        }
+        table += `<tr><td>${idx++}</td><td>${studentData.name}</td><td>${status}</td><td>${fileLink}</td><td>${submitDate}</td></tr>`;
+      });
+      table += '</tbody></table>';
+      document.getElementById('submissionsReport').innerHTML = table;
+    } catch (err) {
+      showMessage(err.message);
+    } finally {
+      showLoading(false);
+    }
+  }
+  function showTeacherPanel() {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('registerTeacherScreen').style.display = 'none';
+    document.getElementById('teacherPanel').style.display = 'block';
+    document.getElementById('studentPanel').style.display = 'none';
+    // إظهار زر تسجيل خروج في النافبار
+    renderNavbar();
+  }
+  // دوال الطالب
+  async function loadStudentAssignments() {
+    const snapshot = await db.collection('assignments').orderBy('dueDate', 'asc').get();
+    const studentId = currentUser.uid;
+    // جلب تسليمات هذا الطالب
+    const mySubsSnap = await db.collection('submissions').where('studentId', '==', studentId).get();
+    const subMap = {};
+    mySubsSnap.forEach(s => { subMap[s.data().assignmentId] = s.data(); });
+    let html = '';
+    for (const doc of snapshot.docs) {
+      const a = doc.data();
+      const assignmentId = doc.id;
+      const submitted = subMap[assignmentId];
+      html += `<div class="card mb-3"><div class="card-body">
+        <h5>${a.title}</h5>
+        <p>${a.description || ''}</p>
+        <p><strong>موعد التسليم:</strong> ${new Date(a.dueDate.seconds * 1000).toLocaleString()}</p>`;
+      if (submitted) {
+        html += `<div class="alert alert-info">✅ سبق أن سلمت في ${new Date(submitted.submittedAt.seconds * 1000).toLocaleString()}</div>
+        <form onsubmit="submitHomework(event, '${assignmentId}')" enctype="multipart/form-data">
+          <div class="mb-2"><input type="file" name="homeworkFile" class="form-control" accept=".pdf,.doc,.docx,.zip,.rar,.jpg,.png" required></div>
+          <button type="submit" class="btn btn-warning">📤 تعديل التسليم (رفع ملف جديد)</button>
+        </form>`;
+      } else {
+        html += `<form onsubmit="submitHomework(event, '${assignmentId}')" enctype="multipart/form-data">
+          <div class="mb-2"><input type="file" name="homeworkFile" class="form-control" required></div>
+          <button type="submit" class="btn btn-primary">📤 تسليم الواجب</button>
+        </form>`;
+      }
+      html += `</div></div>`;
+    }
+    document.getElementById('studentAssignmentsList').innerHTML = html;
+  }
+  // رفع ملف الواجب
+  async function submitHomework(event, assignmentId) {
+    event.preventDefault();
+    const fileInput = event.target.querySelector('input[type="file"]');
+    const file = fileInput.files[0];
+    if (!file) return showMessage('اختر ملفاً أولاً');
+    showLoading(true);
+    try {
+      const studentId = currentUser.uid;
+      // مسار التخزين: submissions/assignmentId/studentId/timestamp_filename
+      const storageRef = storage.ref().child(`submissions/${assignmentId}/${studentId}/${Date.now()}_${file.name}`);
+      const uploadTask = await storageRef.put(file);
+      const downloadURL = await uploadTask.ref.getDownloadURL();
+      // تخزين البيانات في Firestore
+      const existingQuery = await db.collection('submissions').where('assignmentId', '==', assignmentId).where('studentId', '==', studentId).get();
+      if (!existingQuery.empty) {
+        // تحديث التسليم القديم
+        const docId = existingQuery.docs[0].id;
+        await db.collection('submissions').doc(docId).update({
+          fileUrl: downloadURL,
+          fileName: file.name,
+          submittedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      } else {
+        await db.collection('submissions').add({
+          assignmentId, studentId, fileUrl: downloadURL, fileName: file.name,
+          submittedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      }
+      showMessage('تم تسليم الواجب بنجاح!', false);
+      loadStudentAssignments(); // تحديث القائمة
+    } catch (err) {
+      showMessage('خطأ في الرفع: ' + err.message);
+    } finally {
+      showLoading(false);
+    }
+  }
+  function showStudentPanel() {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('registerTeacherScreen').style.display = 'none';
+    document.getElementById('teacherPanel').style.display = 'none';
+    document.getElementById('studentPanel').style.display = 'block';
+    renderNavbar();
+  }
+  function renderNavbar() {
+    const navDiv = document.getElementById('navButtons');
+    if (currentUser) {
+      navDiv.innerHTML = `<span class="nav-link text-light">${currentUser.name}</span><a class="nav-link" href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> خروج</a>`;
+    } else {
+      navDiv.innerHTML = '';
+    }
+  }
+  async function logout() {
+    await auth.signOut();
+    currentUser = null;
+    currentRole = null;
+    showLogin();
+    renderNavbar();
+  }
+  // التحقق من حالة تسجيل الدخول عند تحميل الصفحة
+  auth.onAuthStateChanged(async (user) => {
+    if (user) {
+      const doc = await db.collection('users').doc(user.uid).get();
+      if (doc.exists) {
+        currentUser = { uid: user.uid, ...doc.data() };
+        currentRole = currentUser.role;
+        if (currentRole === 'teacher') {
+          document.getElementById('teacherName').innerText = currentUser.name;
+          await loadTeacherData();
+          showTeacherPanel();
+        } else {
+          document.getElementById('studentNameSpan').innerText = currentUser.name;
+          await loadStudentAssignments();
+          showStudentPanel();
+        }
+      } else {
+        await auth.signOut();
+        showLogin();
+      }
+    } else {
+      showLogin();
+    }
+  });
+  // bootstrap JS
+  const bootstrapScript = document.createElement('script');
+  bootstrapScript.src = "https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js";
+  document.body.appendChild(bootstrapScript);
+</script>
+</body>
+</html>
